@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}MiniTrap — Live Events{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Live Events</h1>
+        <p class="subtitle">Newest events first · <span id="events-total-count">{{ total }}</span> matching records</p>
+    </div>
+    <div class="inline-controls">
+        <label class="toggle">
+            <input type="checkbox" id="auto-refresh-toggle" checked>
+            <span>Auto-refresh (5s)</span>
+        </label>
+        <button type="button" class="btn btn-secondary" id="refresh-events-btn">Refresh</button>
+    </div>
+</section>
+
+<section class="panel">
+    <form class="filter-bar" id="events-filter-form" method="GET" action="{{ url_for('dashboard.events') }}">
+        <div class="filter-group">
+            <label for="filter-ip">Search IP</label>
+            <input type="text" id="filter-ip" name="ip" value="{{ filters.ip }}" placeholder="e.g. 127.0.0.1">
+        </div>
+        <div class="filter-group">
+            <label for="filter-service">Service</label>
+            <select id="filter-service" name="service">
+                <option value="">All</option>
+                <option value="HTTP" {% if filters.service == 'HTTP' %}selected{% endif %}>HTTP</option>
+                <option value="TCP" {% if filters.service == 'TCP' %}selected{% endif %}>TCP</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="filter-severity">Severity</label>
+            <select id="filter-severity" name="severity">
+                <option value="">All</option>
+                {% for sev in severities %}
+                <option value="{{ sev }}" {% if filters.severity == sev %}selected{% endif %}>{{ sev }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="filter-event-type">Event Type</label>
+            <select id="filter-event-type" name="event_type">
+                <option value="">All</option>
+                {% for etype in event_types %}
+                <option value="{{ etype }}" {% if filters.event_type == etype %}selected{% endif %}>{{ etype }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Apply</button>
+            <button type="button" class="btn btn-secondary" id="reset-filters-btn">Reset</button>
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Source IP</th>
+                    <th>Service</th>
+                    <th>Event Type</th>
+                    <th>Severity</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody id="events-table-body">
+                {% if events %}
+                    {% for ev in events %}
+                    <tr>
+                        <td class="mono nowrap">{{ ev.timestamp[:19].replace('T', ' ') }}</td>
+                        <td class="mono">
+                            <a href="{{ url_for('dashboard.ip_details', source_ip=ev.source_ip) }}" class="ip-link">{{ ev.source_ip }}</a>
+                        </td>
+                        <td class="mono">{{ ev.service }}</td>
+                        <td class="mono">{{ ev.event_type }}</td>
+                        <td><span class="sev sev-{{ ev.severity|lower }}">{{ ev.severity }}</span></td>
+                        <td>{{ ev.description or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="empty-row">No events match the current filters.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination" data-page="{{ page }}" data-total-pages="{{ total_pages }}" data-per-page="{{ per_page }}">
+        <button type="button" class="btn btn-secondary" id="prev-page-btn" {% if page <= 1 %}disabled{% endif %}>← Previous</button>
+        <span class="subtitle mono" id="pagination-label">Page {{ page }} of {{ total_pages }}</span>
+        <button type="button" class="btn btn-secondary" id="next-page-btn" {% if page >= total_pages %}disabled{% endif %}>Next →</button>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

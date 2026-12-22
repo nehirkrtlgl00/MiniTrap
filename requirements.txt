@@ -1,0 +1,4 @@
+# Web framework for the dashboard and the HTTP honeypot
+Flask>=3.0,<4
+# Test runner
+pytest>=8,<9

@@ -1,0 +1,21 @@
+# Secrets and personal settings
+.env
+
+# Generated databases
+data/*
+!data/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# macOS and editors
+.DS_Store
+.vscode/
+.idea/

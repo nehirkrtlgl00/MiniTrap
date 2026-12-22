@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}MiniTrap — IP {{ details.source_ip }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <a href="{{ url_for('dashboard.events') }}" class="text-link">← Back to Live Events</a>
+        <h1 class="mono">{{ details.source_ip }}</h1>
+        <p class="subtitle">Observed activity summary and event history</p>
+    </div>
+</section>
+
+<section class="kpi-grid">
+    <article class="kpi-card">
+        <span class="kpi-label">Total Connections</span>
+        <strong class="kpi-value">{{ details.total_connections }}</strong>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">Login Attempts</span>
+        <strong class="kpi-value">{{ details.login_attempts }}</strong>
+    </article>
+    <article class="kpi-card kpi-card-alert">
+        <span class="kpi-label">Suspected Alerts</span>
+        <strong class="kpi-value">{{ details.suspicious_events }}</strong>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">Services Accessed</span>
+        <strong class="kpi-value small-val mono">
+            {% if details.services_accessed %}{{ details.services_accessed | join(', ') }}{% else %}None{% endif %}
+        </strong>
+    </article>
+</section>
+
+<section class="panel">
+    <dl class="kv-list">
+        <div>
+            <dt>First Observed (UTC)</dt>
+            <dd class="mono">{{ details.first_observed[:19].replace('T', ' ') if details.first_observed else 'Never' }}</dd>
+        </div>
+        <div>
+            <dt>Last Observed (UTC)</dt>
+            <dd class="mono">{{ details.last_observed[:19].replace('T', ' ') if details.last_observed else 'Never' }}</dd>
+        </div>
+    </dl>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Suspected Alerts</h2>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Alert Type</th>
+                    <th>Severity</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if details.alerts %}
+                    {% for alert in details.alerts %}
+                    <tr>
+                        <td class="mono nowrap">{{ alert.timestamp[:19].replace('T', ' ') }}</td>
+                        <td class="mono">{{ alert.alert_type }}</td>
+                        <td><span class="sev sev-{{ alert.severity|lower }}">{{ alert.severity }}</span></td>
+                        <td>{{ alert.description }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="4" class="empty-row">No suspected alerts for this IP.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Event History</h2>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Service</th>
+                    <th>Event Type</th>
+                    <th>Method / Path</th>
+                    <th>Dst Port</th>
+                    <th>Severity</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if details.events %}
+                    {% for ev in details.events %}
+                    <tr>
+                        <td class="mono nowrap">{{ ev.timestamp[:19].replace('T', ' ') }}</td>
+                        <td class="mono">{{ ev.service }}</td>
+                        <td class="mono">{{ ev.event_type }}</td>
+                        <td class="mono">{{ ev.http_method or '' }} {{ ev.request_path or '—' }}</td>
+                        <td class="mono">{{ ev.destination_port or '—' }}</td>
+                        <td><span class="sev sev-{{ ev.severity|lower }}">{{ ev.severity }}</span></td>
+                        <td>{{ ev.description or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="empty-row">No events observed for this IP.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

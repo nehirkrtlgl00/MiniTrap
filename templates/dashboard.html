@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}MiniTrap — Security Overview{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Security Overview</h1>
+        <p class="subtitle">Real-time telemetry from local low-interaction honeypot services (v{{ app_version }})</p>
+    </div>
+    <button type="button" class="btn btn-secondary" id="refresh-overview-btn">Refresh Now</button>
+</section>
+
+<section class="kpi-grid" aria-label="Overview metrics">
+    <article class="kpi-card">
+        <span class="kpi-label">Total Connections</span>
+        <strong class="kpi-value" id="kpi-total-connections">{{ overview.total_connections }}</strong>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">Unique Source IPs</span>
+        <strong class="kpi-value" id="kpi-unique-ips">{{ overview.unique_source_ips }}</strong>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">Total Login Attempts</span>
+        <strong class="kpi-value" id="kpi-login-attempts">{{ overview.total_login_attempts }}</strong>
+    </article>
+    <article class="kpi-card kpi-card-alert">
+        <span class="kpi-label">Suspicious Alerts</span>
+        <strong class="kpi-value" id="kpi-suspicious-events">{{ overview.suspicious_events }}</strong>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">HTTP Connections</span>
+        <strong class="kpi-value" id="kpi-http-connections">{{ overview.http_connections }}</strong>
+    </article>
+    <article class="kpi-card">
+        <span class="kpi-label">TCP Connections</span>
+        <strong class="kpi-value" id="kpi-tcp-connections">{{ overview.tcp_connections }}</strong>
+    </article>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h2>Service Status</h2>
+        <span class="subtitle">Live operational state</span>
+    </div>
+    <div class="service-grid" id="service-status-grid">
+        {% for svc in services %}
+        <article class="service-card">
+            <div class="service-top">
+                <span class="service-name mono">{{ svc.service_name }}</span>
+                <span class="badge {% if svc.status == 'RUNNING' %}badge-running{% else %}badge-stopped{% endif %}">
+                    {{ svc.status }}
+                </span>
+            </div>
+            <p class="muted">Port: <span class="mono">{{ svc.configured_port }}</span></p>
+            <p class="muted small">Last started: <span class="mono">{{ svc.last_started[:19].replace('T', ' ') if svc.last_started else '—' }}</span></p>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="chart-grid" aria-label="Attack statistics">
+    <article class="panel chart-panel chart-wide">
+        <div class="panel-header">
+            <h2>Connections Over Time (24h UTC)</h2>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="chart-connections-time"></canvas>
+        </div>
+    </article>
+
+    <article class="panel chart-panel">
+        <div class="panel-header">
+            <h2>HTTP vs TCP Traffic</h2>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="chart-service-traffic"></canvas>
+        </div>
+    </article>
+
+    <article class="panel chart-panel">
+        <div class="panel-header">
+            <h2>Severity Distribution</h2>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="chart-severity"></canvas>
+        </div>
+    </article>
+
+    <article class="panel chart-panel">
+        <div class="panel-header">
+            <h2>Most Active Source IPs</h2>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="chart-top-ips"></canvas>
+        </div>
+    </article>
+
+    <article class="panel chart-panel">
+        <div class="panel-header">
+            <h2>Most Common Event Types</h2>
+        </div>
+        <div class="chart-wrap">
+            <canvas id="chart-event-types"></canvas>
+        </div>
+    </article>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Recent Suspected Alerts</h2>
+            <p class="subtitle">Rule-based detections of suspicious behavior (not confirmed attacks)</p>
+        </div>
+        <a href="{{ url_for('dashboard.events') }}" class="text-link">View all events →</a>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Source IP</th>
+                    <th>Alert Type</th>
+                    <th>Severity</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody id="recent-alerts-body">
+                {% if alerts %}
+                    {% for alert in alerts %}
+                    <tr>
+                        <td class="mono nowrap">{{ alert.timestamp[:19].replace('T', ' ') }}</td>
+                        <td class="mono">
+                            <a href="{{ url_for('dashboard.ip_details', source_ip=alert.source_ip) }}" class="ip-link">{{ alert.source_ip }}</a>
+                        </td>
+                        <td class="mono">{{ alert.alert_type }}</td>
+                        <td><span class="sev sev-{{ alert.severity|lower }}">{{ alert.severity }}</span></td>
+                        <td>{{ alert.description }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="5" class="empty-row">No suspected alerts recorded yet.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
